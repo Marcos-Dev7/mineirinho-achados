@@ -1,0 +1,36 @@
+# Ambiente & Segredos (NUNCA versionar)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+secrets/
+src/main/resources/application-local.yml
+src/main/resources/application-local.properties
+src/main/resources/application-prod.yml
+src/main/resources/application-prod.properties
+
+# Maven / Build
+target/
+dependency-reduced-pom.xml
+
+# IntelliJ IDEA / IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+.vscode/
+
+# macOS & OS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+
+# Logs & temporários
+*.log
+*.tmp

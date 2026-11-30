@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mineirinho-achados-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-mineirinho_achados}
+      POSTGRES_USER: ${DB_USERNAME:-achados}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-achados_secret}
+      TZ: America/Sao_Paulo
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-achados} -d ${DB_NAME:-mineirinho_achados}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mineirinho-achados-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      SERVER_PORT: 8080
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-mineirinho_achados}
+      DB_USERNAME: ${DB_USERNAME:-achados}
+      DB_PASSWORD: ${DB_PASSWORD:-achados_secret}
+      TZ: America/Sao_Paulo
+    ports:
+      - "${APP_PORT:-8080}:8080"
+
+volumes:
+  postgres_data:

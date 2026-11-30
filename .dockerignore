@@ -1,0 +1,15 @@
+target/
+.git/
+.githooks/
+.gitignore
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.idea/
+*.iml
+.vscode/
+.DS_Store
+README.md
+docker-compose.yml

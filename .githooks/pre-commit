@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "[security-hook] Verificando arquivos staged contra vazamento de segredos..."
+
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR)
+if [[ -z "${STAGED_FILES}" ]]; then
+  exit 0
+fi
+
+# 1. Bloqueia qualquer arquivo .env (exceto .env.example) ou chaves privadas
+while IFS= read -r file; do
+  base=$(basename "$file")
+  if [[ "$base" == ".env" || ( "$base" == .env.* && "$base" != ".env.example" ) ]]; then
+    echo "ERRO [SEGURANCA]: Tentativa de commitar arquivo sensível: $file"
+    echo "Remova com: git reset HEAD \"$file\""
+    exit 1
+  fi
+  if [[ "$file" =~ \.(pem|key|p12|jks)$ ]]; then
+    echo "ERRO [SEGURANCA]: Tentativa de commitar arquivo de chave/certificado: $file"
+    exit 1
+  fi
+done <<< "${STAGED_FILES}"
+
+# 2. Varredura de padrões de segredos no diff staged (exclui .env.example e testes)
+ADDED_LINES=$(git diff --cached -U0 -- . ':(exclude).env.example' ':(exclude)src/test/*' | grep -E '^\+[^+]' || true)
+
+if echo "${ADDED_LINES}" | grep -qE '[0-9]{8,12}:[A-Za-z0-9_-]{30,}'; then
+  echo "ERRO [SEGURANCA]: Possível Telegram Bot Token detectado no diff staged!"
+  exit 1
+fi
+
+if echo "${ADDED_LINES}" | grep -qE 'BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY'; then
+  echo "ERRO [SEGURANCA]: Chave privada detectada no diff staged!"
+  exit 1
+fi
+
+if echo "${ADDED_LINES}" | grep -qE 'AKIA[0-9A-Z]{16}'; then
+  echo "ERRO [SEGURANCA]: Possível AWS Access Key detectada no diff staged!"
+  exit 1
+fi
+
+echo "[security-hook] OK - nenhum segredo detectado."

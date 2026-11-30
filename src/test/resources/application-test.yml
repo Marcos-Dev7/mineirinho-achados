@@ -1,0 +1,29 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:achados_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+app:
+  base-url: https://achados.teste.local
+  site-name: Mineirinho Achados | Teste
+  whatsapp-group-url: https://chat.whatsapp.com/testgroup
+  telegram-channel-url: https://t.me/testchannel
+  radar:
+    enabled: false
+    only-full-offers: true
+    default-min-discount: 20.0
+    offer-cooldown-days: 7
+    price-history-days: 30
+  telegram:
+    enabled: false
+    bot-token: test-token
+    admin-chat-id: "999999"
+    public-channel-id: "@testchannel"

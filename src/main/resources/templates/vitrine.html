@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Ofertas verificadas e garimpadas diariamente no Mercado Livre com descontos reais.">
+    <title th:text="${siteName}">Mineirinho Achados | Ofertas</title>
+    <link rel="stylesheet" th:href="@{/css/vitrine.css}">
+</head>
+<body>
+<header class="hero">
+    <div class="container hero__inner">
+        <div class="hero__brand">
+            <span class="hero__pill">🔥 Curadoria Diária • Descontos Verificados</span>
+            <h1 class="hero__title" th:text="${siteName}">Mineirinho Achados | Ofertas</h1>
+            <p class="hero__subtitle">
+                Achados reais monitorados no Mercado Livre, filtrados contra falsas promoções e atualizados todos os dias.
+            </p>
+        </div>
+
+        <div class="hero__cta-group" th:if="${whatsappGroupUrl != null or telegramChannelUrl != null}">
+            <a th:if="${whatsappGroupUrl != null}"
+               th:href="${whatsappGroupUrl}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="btn btn--whatsapp">
+                <span class="btn__icon" aria-hidden="true">💬</span>
+                <span>Entrar no Grupo VIP WhatsApp</span>
+            </a>
+
+            <a th:if="${telegramChannelUrl != null}"
+               th:href="${telegramChannelUrl}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="btn btn--telegram">
+                <span class="btn__icon" aria-hidden="true">✈️</span>
+                <span>Entrar no Canal do Telegram</span>
+            </a>
+        </div>
+
+        <form class="search-bar" th:action="@{/}" method="get" role="search">
+            <label for="search-input" class="sr-only">Buscar oferta</label>
+            <input id="search-input"
+                   type="search"
+                   name="q"
+                   th:value="${query}"
+                   placeholder="Buscar oferta (ex: fone, smartwatch, air fryer)..."
+                   autocomplete="off"
+                   class="search-bar__input">
+            <button type="submit" class="search-bar__submit">Buscar</button>
+            <a th:if="${query != null and !query.isEmpty()}" th:href="@{/}" class="search-bar__clear" aria-label="Limpar busca">Limpar</a>
+        </form>
+    </div>
+</header>
+
+<main class="container main-content">
+    <div class="toolbar">
+        <p class="toolbar__count" th:if="${query == null or query.isEmpty()}">
+            Mostrando as <strong th:text="${totalOffers}">0</strong> ofertas mais recentes
+        </p>
+        <p class="toolbar__count" th:if="${query != null and !query.isEmpty()}">
+            <strong th:text="${totalOffers}">0</strong> resultado(s) para "<span th:text="${query}"></span>"
+        </p>
+    </div>
+
+    <section class="empty-state" th:if="${#lists.isEmpty(offers)}">
+        <div class="empty-state__icon" aria-hidden="true">🛍️</div>
+        <h2 class="empty-state__title" th:text="${query != null and !query.isEmpty()} ? 'Nenhuma oferta encontrada para essa busca' : 'Novas ofertas chegando em breve!'">
+            Novas ofertas chegando em breve!
+        </h2>
+        <p class="empty-state__text">
+            Nosso radar está garimpando promoções reais no Mercado Livre. Volte em instantes ou entre nos nossos grupos VIP para receber alertas em primeira mão.
+        </p>
+        <a th:if="${query != null and !query.isEmpty()}" th:href="@{/}" class="btn btn--primary">Ver todas as ofertas</a>
+    </section>
+
+    <section class="offers-grid" th:if="${!#lists.isEmpty(offers)}" aria-label="Grade de ofertas publicadas">
+        <article class="offer-card" th:each="offer : ${offers}">
+            <div class="offer-card__media">
+                <span class="badge badge--discount" th:if="${offer.hasDiscount()}">
+                    <span th:text="${offer.discountRounded()}">25</span>% OFF
+                </span>
+                <span class="badge badge--full" th:if="${offer.full()}">⚡ FULL</span>
+
+                <a th:href="${offer.redirectPath()}" target="_blank" rel="noopener noreferrer sponsored" class="offer-card__img-link">
+                    <img th:if="${offer.imageUrl() != null and !offer.imageUrl().isEmpty()}"
+                         th:src="${offer.imageUrl()}"
+                         th:alt="${offer.title()}"
+                         loading="lazy"
+                         class="offer-card__img">
+                    <div th:if="${offer.imageUrl() == null or offer.imageUrl().isEmpty()}" class="offer-card__img-placeholder">
+                        📦
+                    </div>
+                </a>
+            </div>
+
+            <div class="offer-card__body">
+                <div class="offer-card__meta">
+                    <span class="offer-card__time" th:text="${offer.publishedRelative()}">Agora</span>
+                </div>
+
+                <h2 class="offer-card__title">
+                    <a th:href="${offer.redirectPath()}" target="_blank" rel="noopener noreferrer sponsored" th:text="${offer.title()}">
+                        Título do Produto em Oferta
+                    </a>
+                </h2>
+
+                <div class="offer-card__pricing">
+                    <span class="offer-card__original-price" th:if="${offer.hasDiscount()}" th:text="${offer.originalPriceFormatted()}">
+                        R$ 199,90
+                    </span>
+                    <span class="offer-card__current-price" th:text="${offer.priceFormatted()}">
+                        R$ 129,90
+                    </span>
+                </div>
+
+                <a th:href="${offer.redirectPath()}"
+                   target="_blank"
+                   rel="noopener noreferrer sponsored"
+                   class="offer-card__cta">
+                    Pegar Oferta no Mercado Livre
+                </a>
+            </div>
+        </article>
+    </section>
+</main>
+
+<footer class="footer">
+    <div class="container footer__inner">
+        <p class="footer__brand" th:text="${siteName}">Mineirinho Achados | Ofertas</p>
+        <p class="footer__disclaimer">
+            Os preços e a disponibilidade dos produtos estão sujeitos a alterações pelo Mercado Livre sem aviso prévio. Como afiliado, podemos receber comissão por compras qualificadas.
+        </p>
+    </div>
+</footer>
+</body>
+</html>
