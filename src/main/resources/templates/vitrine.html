@@ -3,42 +3,112 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Ofertas verificadas e garimpadas diariamente no Mercado Livre com descontos reais.">
+    <meta name="description" content="Ofertas verificadas e garimpadas diariamente no Mercado Livre com descontos reais e sem falsas promoções.">
+    <meta name="theme-color" content="#0B1324">
     <title th:text="${siteName}">Mineirinho Achados | Ofertas</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23059669'/%3E%3Cpath d='M17.5 6L9 17.5h6.5L14.5 26 23 14.5h-6.5L17.5 6z' fill='%23FFE600'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Rubik:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('vitrine-theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                document.documentElement.dataset.theme = saved || (prefersDark ? 'dark' : 'light');
+            } catch (e) {
+                document.documentElement.dataset.theme = 'light';
+            }
+        })();
+    </script>
     <link rel="stylesheet" th:href="@{/css/vitrine.css}">
 </head>
 <body>
-<header class="hero">
-    <div class="container hero__inner">
-        <div class="hero__brand">
-            <span class="hero__pill">🔥 Curadoria Diária • Descontos Verificados</span>
-            <h1 class="hero__title" th:text="${siteName}">Mineirinho Achados | Ofertas</h1>
-            <p class="hero__subtitle">
-                Achados reais monitorados no Mercado Livre, filtrados contra falsas promoções e atualizados todos os dias.
-            </p>
-        </div>
+<a href="#main-content" class="skip-link">Pular para as ofertas</a>
 
-        <div class="hero__cta-group" th:if="${whatsappGroupUrl != null or telegramChannelUrl != null}">
+<nav class="topbar" aria-label="Navegação principal">
+    <div class="container topbar__inner">
+        <a th:href="@{/}" class="brand">
+            <span class="brand__mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                </svg>
+            </span>
+            <span class="brand__text" th:text="${siteName}">Mineirinho Achados | Ofertas</span>
+        </a>
+
+        <div class="topbar__actions">
             <a th:if="${whatsappGroupUrl != null}"
                th:href="${whatsappGroupUrl}"
                target="_blank"
                rel="noopener noreferrer"
-               class="btn btn--whatsapp">
-                <span class="btn__icon" aria-hidden="true">💬</span>
-                <span>Entrar no Grupo VIP WhatsApp</span>
+               class="nav-pill nav-pill--whatsapp">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                </svg>
+                <span>WhatsApp VIP</span>
             </a>
 
             <a th:if="${telegramChannelUrl != null}"
                th:href="${telegramChannelUrl}"
                target="_blank"
                rel="noopener noreferrer"
-               class="btn btn--telegram">
-                <span class="btn__icon" aria-hidden="true">✈️</span>
-                <span>Entrar no Canal do Telegram</span>
+               class="nav-pill nav-pill--telegram">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="22" y1="2" x2="11" y2="13"/>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
+                <span>Canal Telegram</span>
             </a>
+
+            <button type="button"
+                    id="theme-toggle"
+                    class="icon-btn"
+                    aria-label="Alternar tema claro ou escuro"
+                    aria-pressed="false">
+                <svg class="icon icon--sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="5"/>
+                    <line x1="12" y1="1" x2="12" y2="3"/>
+                    <line x1="12" y1="21" x2="12" y2="23"/>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                    <line x1="1" y1="12" x2="3" y2="12"/>
+                    <line x1="21" y1="12" x2="23" y2="12"/>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                </svg>
+                <svg class="icon icon--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+</nav>
+
+<header class="hero">
+    <div class="hero__bg-pattern" aria-hidden="true"></div>
+    <div class="container hero__inner">
+        <div class="hero__brand">
+            <span class="hero__pill">
+                <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <polyline points="9 12 11 14 15 10"/>
+                </svg>
+                <span>Curadoria Diária • Descontos Verificados</span>
+            </span>
+            <h1 class="hero__title" th:text="${siteName}">Mineirinho Achados | Ofertas</h1>
+            <p class="hero__subtitle">
+                Achados reais garimpados no Mercado Livre, filtrados contra falsas promoções e atualizados em tempo real.
+            </p>
         </div>
 
-        <form class="search-bar" th:action="@{/}" method="get" role="search">
+        <form class="search-bar" th:action="@{/}" method="get" role="search" id="search-form">
+            <span class="search-bar__leading" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+            </span>
             <label for="search-input" class="sr-only">Buscar oferta</label>
             <input id="search-input"
                    type="search"
@@ -47,14 +117,95 @@
                    placeholder="Buscar oferta (ex: fone, smartwatch, air fryer)..."
                    autocomplete="off"
                    class="search-bar__input">
-            <button type="submit" class="search-bar__submit">Buscar</button>
             <a th:if="${query != null and !query.isEmpty()}" th:href="@{/}" class="search-bar__clear" aria-label="Limpar busca">Limpar</a>
+            <button type="submit" class="search-bar__submit">Buscar</button>
         </form>
+
+        <div class="hero__cta-group" th:if="${whatsappGroupUrl != null or telegramChannelUrl != null}">
+            <a th:if="${whatsappGroupUrl != null}"
+               th:href="${whatsappGroupUrl}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="btn btn--whatsapp">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                </svg>
+                <span>Entrar no Grupo VIP WhatsApp</span>
+            </a>
+
+            <a th:if="${telegramChannelUrl != null}"
+               th:href="${telegramChannelUrl}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="btn btn--telegram">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="22" y1="2" x2="11" y2="13"/>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
+                <span>Entrar no Canal do Telegram</span>
+            </a>
+        </div>
+
+        <div class="hero__stats" th:if="${totalOffers > 0}">
+            <div class="stat-pill">
+                <strong th:text="${totalOffers}">0</strong>
+                <span>ofertas ativas</span>
+            </div>
+            <div class="stat-pill" th:if="${fullOffersCount > 0}">
+                <strong th:text="${fullOffersCount}">0</strong>
+                <span>com envio FULL</span>
+            </div>
+            <div class="stat-pill" th:if="${maxDiscountPercent > 0}">
+                <span>até</span>
+                <strong th:text="${maxDiscountPercent + '% OFF'}">40% OFF</strong>
+            </div>
+        </div>
     </div>
 </header>
 
-<main class="container main-content">
-    <div class="toolbar">
+<main id="main-content" class="container main-content">
+    <section class="controls-bar" th:if="${!#lists.isEmpty(offers)}" aria-label="Filtros e ordenação">
+        <div class="filter-chips" role="group" aria-label="Filtrar ofertas">
+            <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">
+                Todas (<span th:text="${totalOffers}">0</span>)
+            </button>
+            <button type="button" class="chip" data-filter="full" aria-pressed="false" th:if="${fullOffersCount > 0}">
+                <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                </svg>
+                <span>Somente FULL</span>
+            </button>
+            <button type="button" class="chip" data-filter="discount-20" aria-pressed="false">
+                20%+ OFF
+            </button>
+            <button type="button" class="chip" data-filter="discount-35" aria-pressed="false">
+                35%+ OFF
+            </button>
+        </div>
+
+        <div class="controls-bar__right">
+            <p class="toolbar__count" id="results-status" role="status" aria-live="polite" aria-atomic="true">
+                <span th:if="${query == null or query.isEmpty()}">
+                    Mostrando <strong id="visible-count" th:text="${totalOffers}">0</strong> ofertas recentes
+                </span>
+                <span th:if="${query != null and !query.isEmpty()}">
+                    <strong id="visible-count" th:text="${totalOffers}">0</strong> resultado(s) para "<span th:text="${query}"></span>"
+                </span>
+            </p>
+
+            <div class="sort-wrap">
+                <label for="sort-select" class="sr-only">Ordenar ofertas</label>
+                <select id="sort-select" class="sort-select">
+                    <option value="recent">Mais recentes</option>
+                    <option value="discount-desc">Maior desconto (%)</option>
+                    <option value="price-asc">Menor preço</option>
+                    <option value="price-desc">Maior preço</option>
+                </select>
+            </div>
+        </div>
+    </section>
+
+    <div class="toolbar" th:if="${#lists.isEmpty(offers)}">
         <p class="toolbar__count" th:if="${query == null or query.isEmpty()}">
             Mostrando as <strong th:text="${totalOffers}">0</strong> ofertas mais recentes
         </p>
@@ -64,42 +215,75 @@
     </div>
 
     <section class="empty-state" th:if="${#lists.isEmpty(offers)}">
-        <div class="empty-state__icon" aria-hidden="true">🛍️</div>
+        <div class="empty-state__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                <line x1="3" y1="6" x2="21" y2="6"/>
+                <path d="M16 10a4 4 0 0 1-8 0"/>
+            </svg>
+        </div>
         <h2 class="empty-state__title" th:text="${query != null and !query.isEmpty()} ? 'Nenhuma oferta encontrada para essa busca' : 'Novas ofertas chegando em breve!'">
             Novas ofertas chegando em breve!
         </h2>
         <p class="empty-state__text">
-            Nosso radar está garimpando promoções reais no Mercado Livre. Volte em instantes ou entre nos nossos grupos VIP para receber alertas em primeira mão.
+            Nossa curadoria está garimpando promoções reais no Mercado Livre. Volte em instantes ou entre nos nossos grupos VIP para receber alertas em primeira mão.
         </p>
         <a th:if="${query != null and !query.isEmpty()}" th:href="@{/}" class="btn btn--primary">Ver todas as ofertas</a>
     </section>
 
-    <section class="offers-grid" th:if="${!#lists.isEmpty(offers)}" aria-label="Grade de ofertas publicadas">
-        <article class="offer-card" th:each="offer : ${offers}">
+    <section class="offers-grid" id="offers-grid" th:if="${!#lists.isEmpty(offers)}" aria-label="Grade de ofertas publicadas">
+        <article class="offer-card"
+                 th:each="offer, iter : ${offers}"
+                 th:style="'--stagger:' + ${iter.index}"
+                 th:attr="data-index=${iter.index},data-title=${#strings.toLowerCase(offer.title())},data-price=${offer.priceNumeric()},data-discount=${offer.discountRounded()},data-full=${offer.full()}">
             <div class="offer-card__media">
                 <span class="badge badge--discount" th:if="${offer.hasDiscount()}">
-                    <span th:text="${offer.discountRounded()}">25</span>% OFF
+                    -<span th:text="${offer.discountRounded()}">25</span>% OFF
                 </span>
-                <span class="badge badge--full" th:if="${offer.full()}">⚡ FULL</span>
+                <span class="badge badge--full" th:if="${offer.full()}">
+                    <svg class="icon icon--2xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                    </svg>
+                    <span>FULL</span>
+                </span>
 
-                <a th:href="${offer.redirectPath()}" target="_blank" rel="noopener noreferrer sponsored" class="offer-card__img-link">
+                <a th:href="${offer.redirectPath()}" target="_blank" rel="noopener noreferrer sponsored" class="offer-card__img-link" th:aria-label="'Ver oferta: ' + ${offer.title()}">
                     <img th:if="${offer.imageUrl() != null and !offer.imageUrl().isEmpty()}"
                          th:src="${offer.imageUrl()}"
                          th:alt="${offer.title()}"
                          loading="lazy"
+                         decoding="async"
                          class="offer-card__img">
-                    <div th:if="${offer.imageUrl() == null or offer.imageUrl().isEmpty()}" class="offer-card__img-placeholder">
-                        📦
+                    <div class="offer-card__img-placeholder"
+                         th:classappend="${offer.imageUrl() != null and !offer.imageUrl().isEmpty()} ? ' is-hidden' : ''"
+                         aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                            <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                            <line x1="12" y1="22.08" x2="12" y2="12"/>
+                        </svg>
                     </div>
                 </a>
             </div>
 
             <div class="offer-card__body">
                 <div class="offer-card__meta">
-                    <span class="offer-card__time" th:text="${offer.publishedRelative()}">Agora</span>
+                    <span class="offer-card__time">
+                        <svg class="icon icon--2xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12 6 12 12 16 14"/>
+                        </svg>
+                        <span th:text="${offer.publishedRelative()}">Agora</span>
+                    </span>
+                    <span class="offer-card__verified">
+                        <svg class="icon icon--2xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>Verificada</span>
+                    </span>
                 </div>
 
-                <h2 class="offer-card__title">
+                <h2 class="offer-card__title" th:title="${offer.title()}">
                     <a th:href="${offer.redirectPath()}" target="_blank" rel="noopener noreferrer sponsored" th:text="${offer.title()}">
                         Título do Produto em Oferta
                     </a>
@@ -109,19 +293,98 @@
                     <span class="offer-card__original-price" th:if="${offer.hasDiscount()}" th:text="${offer.originalPriceFormatted()}">
                         R$ 199,90
                     </span>
-                    <span class="offer-card__current-price" th:text="${offer.priceFormatted()}">
-                        R$ 129,90
-                    </span>
+                    <div class="offer-card__price-row">
+                        <span class="offer-card__current-price" th:text="${offer.priceFormatted()}">
+                            R$ 129,90
+                        </span>
+                        <span class="offer-card__savings"
+                              th:if="${offer.hasDiscount() and !offer.savingsFormatted().isEmpty()}">
+                            Economize <span th:text="${offer.savingsFormatted()}">R$ 70,00</span>
+                        </span>
+                    </div>
                 </div>
 
-                <a th:href="${offer.redirectPath()}"
-                   target="_blank"
-                   rel="noopener noreferrer sponsored"
-                   class="offer-card__cta">
-                    Pegar Oferta no Mercado Livre
-                </a>
+                <div class="offer-card__actions">
+                    <a th:href="${offer.redirectPath()}"
+                       target="_blank"
+                       rel="noopener noreferrer sponsored"
+                       class="offer-card__cta">
+                        <span>Pegar Oferta</span>
+                        <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                            <polyline points="15 3 21 3 21 9"/>
+                            <line x1="10" y1="14" x2="21" y2="3"/>
+                        </svg>
+                    </a>
+
+                    <button type="button"
+                            class="offer-card__share"
+                            th:attr="data-share-url=${offer.redirectPath()},data-share-title=${offer.title()}"
+                            aria-label="Copiar link da oferta">
+                        <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="18" cy="5" r="3"/>
+                            <circle cx="6" cy="12" r="3"/>
+                            <circle cx="18" cy="19" r="3"/>
+                            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                        </svg>
+                    </button>
+                </div>
             </div>
         </article>
+    </section>
+
+    <section class="empty-state is-hidden" id="filter-empty-state" aria-live="polite">
+        <div class="empty-state__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+        </div>
+        <h2 class="empty-state__title">Nenhuma oferta corresponde aos filtros ativos</h2>
+        <p class="empty-state__text">
+            Tente limpar os filtros rápidos ou buscar outro termo para ver mais achados.
+        </p>
+        <button type="button" id="reset-filters-btn" class="btn btn--primary">Limpar filtros</button>
+    </section>
+
+    <section class="trust-strip" aria-label="Diferenciais da curadoria">
+        <div class="trust-card">
+            <div class="trust-card__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <polyline points="9 12 11 14 15 10"/>
+                </svg>
+            </div>
+            <div>
+                <h3 class="trust-card__title">Curadoria Humana</h3>
+                <p class="trust-card__desc">Cada achado é validado antes de entrar no canal e na vitrine.</p>
+            </div>
+        </div>
+        <div class="trust-card">
+            <div class="trust-card__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+                    <polyline points="17 6 23 6 23 12"/>
+                </svg>
+            </div>
+            <div>
+                <h3 class="trust-card__title">Zero "Metade do Dobro"</h3>
+                <p class="trust-card__desc">Histórico de preços monitorado para garantir desconto real.</p>
+            </div>
+        </div>
+        <div class="trust-card">
+            <div class="trust-card__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+            </div>
+            <div>
+                <h3 class="trust-card__title">Compra Segura no ML</h3>
+                <p class="trust-card__desc">Redirecionamento direto para o anúncio oficial no Mercado Livre.</p>
+            </div>
+        </div>
     </section>
 </main>
 
@@ -133,5 +396,15 @@
         </p>
     </div>
 </footer>
+
+<button type="button" id="back-to-top" class="back-to-top" aria-label="Voltar ao topo">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="18 15 12 9 6 15"/>
+    </svg>
+</button>
+
+<div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<script th:src="@{/js/vitrine.js}" defer></script>
 </body>
 </html>

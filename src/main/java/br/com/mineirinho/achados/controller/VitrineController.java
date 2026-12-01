@@ -25,12 +25,17 @@ public class VitrineController {
     public String vitrine(@RequestParam(name = "q", required = false) String query, Model model) {
         List<OfferCardView> offers = vitrineService.listPublishedOffers(query);
 
+        long fullOffersCount = offers.stream().filter(OfferCardView::full).count();
+        int maxDiscountPercent = offers.stream().mapToInt(OfferCardView::discountRounded).max().orElse(0);
+
         model.addAttribute("siteName", properties.siteName());
         model.addAttribute("whatsappGroupUrl", blankToNull(properties.whatsappGroupUrl()));
         model.addAttribute("telegramChannelUrl", blankToNull(properties.telegramChannelUrl()));
         model.addAttribute("query", query != null ? query.trim() : "");
         model.addAttribute("offers", offers);
         model.addAttribute("totalOffers", offers.size());
+        model.addAttribute("fullOffersCount", fullOffersCount);
+        model.addAttribute("maxDiscountPercent", maxDiscountPercent);
 
         return "vitrine";
     }

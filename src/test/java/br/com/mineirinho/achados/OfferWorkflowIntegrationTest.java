@@ -160,12 +160,19 @@ class OfferWorkflowIntegrationTest {
                 .andExpect(status().isFound())
                 .andExpect(header().string("Location", "https://achados.teste.local/"));
 
-        // 7. Vitrine Web exibe oferta publicada e botões sociais
+        // 7. Vitrine Web exibe oferta publicada, economia calculada, filtros, tema e botões sociais
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Air Fryer Mondial 4L")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("/ir/" + slug + "?src=vitrine")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Grupo VIP WhatsApp")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Grupo VIP WhatsApp")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Economize")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("R$ 150,00")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("filter-chips")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/js/vitrine.js")));
+
+        mockMvc.perform(get("/css/vitrine.css")).andExpect(status().isOk());
+        mockMvc.perform(get("/js/vitrine.js")).andExpect(status().isOk());
     }
 
     @Test

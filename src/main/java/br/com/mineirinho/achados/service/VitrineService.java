@@ -8,6 +8,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -46,13 +47,22 @@ public class VitrineService {
         boolean hasDiscount = copyFormatterService.hasDiscount(offer);
         int discountRounded = copyFormatterService.formatDiscountInt(offer.getDiscountPercent());
         String redirectPath = "/ir/" + offer.getSlug() + "?src=vitrine";
+        String savingsFormatted = "";
+        if (hasDiscount && offer.getOriginalPrice() != null && offer.getPrice() != null) {
+            BigDecimal diff = offer.getOriginalPrice().subtract(offer.getPrice());
+            if (diff.compareTo(BigDecimal.ZERO) > 0) {
+                savingsFormatted = copyFormatterService.formatBrl(diff);
+            }
+        }
 
         return new OfferCardView(
                 offer.getId(),
                 title,
                 offer.getImageUrl(),
+                offer.getPrice(),
                 copyFormatterService.formatBrl(offer.getPrice()),
                 copyFormatterService.formatBrl(offer.getOriginalPrice()),
+                savingsFormatted,
                 hasDiscount,
                 discountRounded,
                 offer.getDiscountPercent(),
