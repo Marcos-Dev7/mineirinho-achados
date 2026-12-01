@@ -135,5 +135,20 @@ class WahaWhatsAppServiceTest {
         );
         assertThat(service2.sendOffer(buildOffer(null), "Copy WhatsApp")).isFalse();
         server2.verify();
+
+        // URL http:// pública também usa sendImage
+        RestClient.Builder builder3 = RestClient.builder().baseUrl("http://waha:3000");
+        MockRestServiceServer server3 = MockRestServiceServer.bindTo(builder3).build();
+        server3.expect(requestTo("http://waha:3000/api/sendImage"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(jsonPath("$.file.url").value("http://cdn.exemplo.com/foto.jpg"))
+                .andRespond(withSuccess("{\"id\":\"msg4\"}", MediaType.APPLICATION_JSON));
+
+        WahaWhatsAppService service3 = new WahaWhatsAppService(
+                buildProps("https://mineirinhoachados.cloud", true, "", "120363000@g.us"),
+                builder3.build()
+        );
+        assertThat(service3.sendOffer(buildOffer("http://cdn.exemplo.com/foto.jpg"), "Copy WhatsApp")).isTrue();
+        server3.verify();
     }
 }

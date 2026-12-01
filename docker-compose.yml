@@ -38,6 +38,10 @@ services:
       DB_USERNAME: ${DB_USERNAME:-achados}
       DB_PASSWORD: ${DB_PASSWORD:-achados_secret}
       JAVA_TOOL_OPTIONS: "-Xmx512m -Xms256m"
+      WAHA_ENABLED: ${WAHA_ENABLED:-false}
+      WAHA_BASE_URL: ${WAHA_BASE_URL:-http://waha:3000}
+      WAHA_API_KEY: ${WAHA_API_KEY:-}
+      WAHA_GROUP_ID: ${WAHA_GROUP_ID:-}
       TZ: America/Sao_Paulo
     expose:
       - "8080"

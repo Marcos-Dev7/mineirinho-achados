@@ -35,22 +35,27 @@ public class WahaWhatsAppService {
             return false;
         }
 
-        String chatId = properties.waha().groupId().trim();
-        Optional<String> publicImageUrl = resolvePublicImageUrl(offer.getImageUrl());
+        try {
+            String chatId = properties.waha().groupId().trim();
+            Optional<String> publicImageUrl = resolvePublicImageUrl(offer.getImageUrl());
 
-        if (publicImageUrl.isPresent()) {
-            if (trySendImage(chatId, publicImageUrl.get(), formattedMessage)) {
-                log.info("WAHA: oferta id={} enviada com imagem para o grupo {}", offer.getId(), chatId);
+            if (publicImageUrl.isPresent()) {
+                if (trySendImage(chatId, publicImageUrl.get(), formattedMessage)) {
+                    log.info("WAHA: oferta id={} enviada com imagem para o grupo {}", offer.getId(), chatId);
+                    return true;
+                }
+                log.warn("WAHA: falha ao enviar imagem para oferta id={}; tentando fallback via sendText.", offer.getId());
+            }
+
+            if (trySendText(chatId, formattedMessage)) {
+                log.info("WAHA: oferta id={} enviada como texto para o grupo {}", offer.getId(), chatId);
                 return true;
             }
-            log.warn("WAHA: falha ao enviar imagem para oferta id={}; tentando fallback via sendText.", offer.getId());
+            return false;
+        } catch (Exception ex) {
+            log.error("WAHA: erro inesperado ao enviar oferta id={} para WhatsApp: {}", offer.getId(), ex.getMessage(), ex);
+            return false;
         }
-
-        if (trySendText(chatId, formattedMessage)) {
-            log.info("WAHA: oferta id={} enviada como texto para o grupo {}", offer.getId(), chatId);
-            return true;
-        }
-        return false;
     }
 
     Optional<String> resolvePublicImageUrl(String rawImageUrl) {
@@ -58,12 +63,12 @@ public class WahaWhatsAppService {
             return Optional.empty();
         }
         String trimmed = rawImageUrl.trim();
-        if (trimmed.startsWith("https://")) {
+        if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
             return Optional.of(trimmed);
         }
         if (trimmed.startsWith("/media/")) {
             String baseUrl = properties.normalizedBaseUrl();
-            if (baseUrl.startsWith("https://")) {
+            if (baseUrl.startsWith("https://") || baseUrl.startsWith("http://")) {
                 return Optional.of(baseUrl + trimmed);
             }
         }

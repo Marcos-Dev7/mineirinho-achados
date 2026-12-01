@@ -54,7 +54,7 @@ app:
     enabled: ${RADAR_ENABLED:true}
     cron: ${RADAR_CRON:0 */30 * * * *}
     only-full-offers: ${ONLY_FULL_OFFERS:false}
-    default-min-discount: ${MIN_DISCOUNT_PERCENT:${DEFAULT_MIN_DISCOUNT:10.0}}
+    default-min-discount: ${MIN_DISCOUNT_PERCENT:10.0}
     offer-cooldown-days: ${OFFER_COOLDOWN_DAYS:7}
     price-history-days: ${PRICE_HISTORY_DAYS:30}
     min-delay-ms: ${RADAR_MIN_DELAY_MS:2500}
