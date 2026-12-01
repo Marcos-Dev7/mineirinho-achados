@@ -4,7 +4,9 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 public final class TelegramDtos {
 
@@ -34,14 +36,62 @@ public final class TelegramDtos {
             TelegramUser from,
             String text,
             String caption,
+            List<TelegramPhotoSize> photo,
             @JsonProperty("reply_to_message") TelegramMessage replyToMessage
     ) {
+        public TelegramMessage(long messageId,
+                               TelegramChat chat,
+                               TelegramUser from,
+                               String text,
+                               String caption,
+                               TelegramMessage replyToMessage) {
+            this(messageId, chat, from, text, caption, null, replyToMessage);
+        }
+
         public String effectiveText() {
             if (text != null && !text.isBlank()) {
                 return text;
             }
             return caption != null ? caption : "";
         }
+
+        public Optional<String> largestPhotoFileId() {
+            if (photo == null || photo.isEmpty()) {
+                return Optional.empty();
+            }
+            return photo.stream()
+                    .filter(p -> p.fileId() != null && !p.fileId().isBlank())
+                    .max(Comparator.comparingInt((TelegramPhotoSize p) -> p.width() * p.height())
+                            .thenComparingLong(p -> p.fileSize() != null ? p.fileSize() : 0L))
+                    .map(TelegramPhotoSize::fileId);
+        }
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record TelegramPhotoSize(
+            @JsonProperty("file_id") String fileId,
+            @JsonProperty("file_unique_id") String fileUniqueId,
+            int width,
+            int height,
+            @JsonProperty("file_size") Long fileSize
+    ) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record TelegramFile(
+            @JsonProperty("file_id") String fileId,
+            @JsonProperty("file_path") String filePath,
+            @JsonProperty("file_size") Long fileSize
+    ) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record FileResponse(
+            boolean ok,
+            TelegramFile result,
+            @JsonProperty("error_code") Integer errorCode,
+            String description
+    ) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

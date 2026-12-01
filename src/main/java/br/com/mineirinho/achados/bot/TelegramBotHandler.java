@@ -62,11 +62,12 @@ public class TelegramBotHandler {
         }
 
         String text = message.effectiveText().trim();
-        if (text.isEmpty()) {
+        String photoFileId = message.largestPhotoFileId().orElse(null);
+        if (text.isEmpty() && photoFileId == null) {
             return;
         }
 
-        // 1. Fluxo de aprovação e publicação via Reply
+        // 1. Fluxo de aprovação e publicação via Reply (link de afiliado ou preço pendente)
         if (message.replyToMessage() != null && !text.startsWith("/")) {
             handleReplyApproval(message.replyToMessage().messageId(), text);
             return;
@@ -83,7 +84,7 @@ public class TelegramBotHandler {
         if (urlOpt.isPresent()) {
             String url = urlOpt.get();
             if (copyFormatterService.isValidAffiliateUrl(url)) {
-                handleDirectAffiliateUrl(url);
+                handleDirectAffiliateMessage(url, text, photoFileId);
             } else if (copyFormatterService.isMercadoLivreProductUrl(url)) {
                 handleManualProductUrl(url);
             } else {
@@ -102,16 +103,7 @@ public class TelegramBotHandler {
     }
 
     private void handleReplyApproval(long replyToMessageId, String text) {
-        Optional<String> urlOpt = copyFormatterService.extractFirstUrl(text);
-        if (urlOpt.isEmpty()) {
-            telegramApiClient.sendAdminMessage(
-                    "⚠️ Nenhuma URL encontrada na resposta. Cole seu link oficial de afiliado (<code>https://mercadolivre.com/sec/...</code> ou <code>https://meli.la/...</code>).",
-                    "HTML"
-            );
-            return;
-        }
-
-        OfferCurationService.ApprovalResult result = curationService.approveAndPublishByReply(replyToMessageId, urlOpt.get());
+        OfferCurationService.ApprovalResult result = curationService.handleReplyToPendingOffer(replyToMessageId, text);
         if (!result.approved()) {
             telegramApiClient.sendAdminMessage("❌ " + CopyFormatterService.escapeHtml(result.errorMessage()), "HTML");
             return;
@@ -120,10 +112,16 @@ public class TelegramBotHandler {
         sendPublishedConfirmation(result);
     }
 
-    private void handleDirectAffiliateUrl(String affiliateUrl) {
-        telegramApiClient.sendAdminMessage("⚡ Extraindo anúncio e publicando oferta...", "HTML");
+    private void handleDirectAffiliateMessage(String affiliateUrl, String fullText, String photoFileId) {
+        telegramApiClient.sendAdminMessage("⚡ Processando link de afiliado...", "HTML");
         try {
-            OfferCurationService.DirectPublishResult directResult = curationService.ingestAndPublishAffiliateUrl(affiliateUrl);
+            OfferCurationService.DirectPublishResult directResult =
+                    curationService.ingestAndPublishAffiliateMessage(affiliateUrl, fullText, photoFileId);
+
+            if (directResult.awaitingPrice()) {
+                return;
+            }
+
             sendPublishedConfirmation(directResult.approval());
 
             List<Offer> related = directResult.relatedOffers();
@@ -138,7 +136,8 @@ public class TelegramBotHandler {
         } catch (MercadoLivreScraperException ex) {
             log.warn("Falha na publicação direta para {}: {}", affiliateUrl, ex.getMessage());
             telegramApiClient.sendAdminMessage(
-                    "❌ Não foi possível extrair os dados desse link: " + CopyFormatterService.escapeHtml(ex.getMessage()),
+                    "❌ Não foi possível extrair os dados desse link (e faltam título/foto/preço na mensagem): "
+                            + CopyFormatterService.escapeHtml(ex.getMessage()),
                     "HTML"
             );
         } catch (Exception ex) {

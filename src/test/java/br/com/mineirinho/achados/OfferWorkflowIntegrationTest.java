@@ -8,9 +8,11 @@ import br.com.mineirinho.achados.domain.OfferStatus;
 import br.com.mineirinho.achados.dto.ScrapedProduct;
 import br.com.mineirinho.achados.dto.TelegramDtos.TelegramChat;
 import br.com.mineirinho.achados.dto.TelegramDtos.TelegramMessage;
+import br.com.mineirinho.achados.dto.TelegramDtos.TelegramPhotoSize;
 import br.com.mineirinho.achados.dto.TelegramDtos.TelegramUpdate;
 import br.com.mineirinho.achados.repository.ClickEventRepository;
 import br.com.mineirinho.achados.repository.OfferRepository;
+import br.com.mineirinho.achados.scraper.MercadoLivreBlockedException;
 import br.com.mineirinho.achados.scraper.MercadoLivreScraperService;
 import br.com.mineirinho.achados.service.MonitoredTargetService;
 import br.com.mineirinho.achados.service.OfferCurationService;
@@ -246,6 +248,100 @@ class OfferWorkflowIntegrationTest {
 
         verify(telegramApiClient).sendAdminMessage(
                 org.mockito.ArgumentMatchers.contains("ML_CLIENT_ID"),
+                org.mockito.ArgumentMatchers.eq("HTML")
+        );
+    }
+
+    @Test
+    void shouldFallbackToTelegramPhotoAndCaptionWhenMercadoLivreBlocksHtml() throws Exception {
+        byte[] fakeJpg = new byte[]{1, 2, 3, 4, 5, 6};
+
+        // Cenário A: bloqueio ML + foto + título + preço na legenda -> publica imediatamente
+        when(scraperService.scrapeProductWithRelated("https://meli.la/blockedA", 3))
+                .thenThrow(new MercadoLivreBlockedException("Anti-bot block"));
+        when(telegramApiClient.downloadPhoto("file_large_A"))
+                .thenReturn(Optional.of(new TelegramApiClient.DownloadedPhoto(fakeJpg, "image/jpeg", "photoA.jpg")));
+        when(telegramApiClient.sendPublicChannelPhotoBytes(any(byte[].class), anyString(), anyString(), anyString()))
+                .thenReturn(Optional.of(994001L));
+
+        List<TelegramPhotoSize> photosA = List.of(
+                new TelegramPhotoSize("file_small_A", "u1", 90, 90, 500L),
+                new TelegramPhotoSize("file_large_A", "u2", 800, 800, 15000L)
+        );
+        TelegramUpdate updateA = new TelegramUpdate(
+                3001L,
+                new TelegramMessage(30L, new TelegramChat(999999L, "private", null, "admin"), null,
+                        null, "Fone JBL Tune 520BT De R$ 299,90 por R$ 189,90 https://meli.la/blockedA", photosA, null)
+        );
+        telegramBotHandler.handleUpdate(updateA);
+
+        Offer publishedA = offerRepository.findAll().stream()
+                .filter(o -> "https://meli.la/blockedA".equals(o.getAffiliateUrl()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(publishedA.getStatus()).isEqualTo(OfferStatus.PUBLISHED);
+        assertThat(publishedA.getPrice()).isEqualByComparingTo("189.90");
+        assertThat(publishedA.getOriginalPrice()).isEqualByComparingTo("299.90");
+        assertThat(publishedA.getImageUrl()).startsWith("/media/");
+
+        mockMvc.perform(get(publishedA.getImageUrl()))
+                .andExpect(status().isOk())
+                .andExpect(content().bytes(fakeJpg));
+
+        verify(telegramApiClient).sendPublicChannelPhotoBytes(
+                org.mockito.ArgumentMatchers.eq(fakeJpg),
+                anyString(),
+                org.mockito.ArgumentMatchers.contains("/ir/" + publishedA.getSlug() + "?src=tg"),
+                org.mockito.ArgumentMatchers.eq("HTML")
+        );
+
+        // Cenário B: bloqueio ML + foto + título sem preço -> salva rascunho e publica após Reply com valor
+        when(scraperService.scrapeProductWithRelated("https://meli.la/blockedB", 3))
+                .thenThrow(new MercadoLivreBlockedException("Anti-bot block"));
+        when(telegramApiClient.downloadPhoto("file_large_B"))
+                .thenReturn(Optional.of(new TelegramApiClient.DownloadedPhoto(fakeJpg, "image/jpeg", "photoB.jpg")));
+        when(telegramApiClient.sendAdminPhotoBytes(any(byte[].class), anyString(), anyString(), anyString()))
+                .thenReturn(Optional.of(995001L));
+
+        List<TelegramPhotoSize> photosB = List.of(
+                new TelegramPhotoSize("file_large_B", "u3", 800, 800, 12000L)
+        );
+        TelegramUpdate updateB = new TelegramUpdate(
+                3002L,
+                new TelegramMessage(31L, new TelegramChat(999999L, "private", null, "admin"), null,
+                        null, "Air Fryer Mondial 4L Preta https://meli.la/blockedB", photosB, null)
+        );
+        telegramBotHandler.handleUpdate(updateB);
+
+        Offer draftB = offerRepository.findByTelegramAdminMessageId(995001L).orElseThrow();
+        assertThat(draftB.getStatus()).isEqualTo(OfferStatus.PENDING_CURATION);
+        assertThat(draftB.getAffiliateUrl()).isEqualTo("https://meli.la/blockedB");
+
+        verify(telegramApiClient).sendAdminPhotoBytes(
+                org.mockito.ArgumentMatchers.eq(fakeJpg),
+                anyString(),
+                org.mockito.ArgumentMatchers.contains("Mercado Livre bloqueou a leitura automática do preço"),
+                org.mockito.ArgumentMatchers.eq("HTML")
+        );
+
+        // Admin responde com o preço ("299,90 por 199,90") -> publica imediatamente
+        TelegramMessage promptRef = new TelegramMessage(995001L, new TelegramChat(999999L, "private", null, "bot"), null, null, null, null);
+        TelegramUpdate replyPrice = new TelegramUpdate(
+                3003L,
+                new TelegramMessage(32L, new TelegramChat(999999L, "private", null, "admin"), null, "299,90 por 199,90", null, promptRef)
+        );
+        telegramBotHandler.handleUpdate(replyPrice);
+
+        Offer publishedB = offerRepository.findById(draftB.getId()).orElseThrow();
+        assertThat(publishedB.getStatus()).isEqualTo(OfferStatus.PUBLISHED);
+        assertThat(publishedB.getPrice()).isEqualByComparingTo("199.90");
+        assertThat(publishedB.getOriginalPrice()).isEqualByComparingTo("299.90");
+        assertThat(publishedB.getDiscountPercent()).isEqualByComparingTo("33.34");
+
+        verify(telegramApiClient).sendPublicChannelPhotoBytes(
+                org.mockito.ArgumentMatchers.eq(fakeJpg),
+                anyString(),
+                org.mockito.ArgumentMatchers.contains("/ir/" + publishedB.getSlug() + "?src=tg"),
                 org.mockito.ArgumentMatchers.eq("HTML")
         );
     }

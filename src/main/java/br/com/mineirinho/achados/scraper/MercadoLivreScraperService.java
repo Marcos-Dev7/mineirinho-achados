@@ -5,6 +5,7 @@ import br.com.mineirinho.achados.dto.ScrapedProduct;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.jsoup.Connection;
+import org.jsoup.HttpStatusException;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.DataNode;
 import org.jsoup.nodes.Document;
@@ -127,7 +128,7 @@ public class MercadoLivreScraperService {
             Document doc = response.parse();
 
             if (isSuspiciousTrafficGate(doc)) {
-                throw new MercadoLivreScraperException(
+                throw new MercadoLivreBlockedException(
                         "O Mercado Livre retornou uma página de verificação anti-bot para esta URL.");
             }
 
@@ -153,6 +154,13 @@ public class MercadoLivreScraperService {
             return new SocialPageResult(mainProduct, related);
         } catch (MercadoLivreScraperException ex) {
             throw ex;
+        } catch (HttpStatusException ex) {
+            if (ex.getStatusCode() == 403 || ex.getStatusCode() == 429) {
+                throw new MercadoLivreBlockedException(
+                        "O Mercado Livre bloqueou a requisição (HTTP " + ex.getStatusCode() + ").", ex);
+            }
+            throw new MercadoLivreScraperException(
+                    "Não foi possível acessar a página do Mercado Livre (HTTP " + ex.getStatusCode() + ").", ex);
         } catch (IOException ex) {
             throw new MercadoLivreScraperException(
                     "Não foi possível acessar a página do Mercado Livre: " + ex.getMessage(), ex);

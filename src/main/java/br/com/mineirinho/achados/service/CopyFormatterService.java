@@ -35,6 +35,15 @@ public class CopyFormatterService {
     private static final Pattern SEO_NOISE_PATTERN = Pattern.compile(
             "(?i)\\b(?:envio\\s+imediato|pronta\\s+entrega|frete\\s+gr[aá]tis|nota\\s+fiscal|com\\s+nf|nf-e|100%\\s+original|original\\s+lacrado|lacrado|promo[cç][aã]o|oferta\\s+rel[aâ]mpago|super\\s+oferta|queima\\s+de\\s+estoque|brinde|garantia\\s+de\\s+f[aá]brica|novo\\s+modelo)\\b"
     );
+    private static final Pattern DE_POR_PRICE_PATTERN = Pattern.compile(
+            "(?i)(?:de\\s+)?(?:R\\$\\s*)?(\\d{1,3}(?:\\.\\d{3})*|\\d+)(?:[,.](\\d{1,2}))?\\s+(?:por|para|->|→)\\s+(?:apenas\\s+)?(?:R\\$\\s*)?(\\d{1,3}(?:\\.\\d{3})*|\\d+)(?:[,.](\\d{1,2}))?"
+    );
+    private static final Pattern EXPLICIT_BRL_PRICE_PATTERN = Pattern.compile(
+            "(?i)(?:R\\$\\s*|\\b(?:por|apenas|pre[cç]o|valor)\\s*:?\\s*(?:R\\$\\s*)?)(\\d{1,3}(?:\\.\\d{3})*|\\d+)(?:[,.](\\d{1,2}))?"
+    );
+    private static final Pattern BARE_PRICE_PATTERN = Pattern.compile(
+            "(?<!\\d)(\\d{1,3}(?:\\.\\d{3})*|\\d+)(?:[,.](\\d{1,2}))?(?!\\d)"
+    );
 
     private final OfferRepository offerRepository;
     private final SecureRandom secureRandom = new SecureRandom();
@@ -235,6 +244,106 @@ public class CopyFormatterService {
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
                 .replace("\"", "&quot;");
+    }
+
+    public record ExtractedPrices(BigDecimal price, BigDecimal originalPrice) {
+    }
+
+    public Optional<ExtractedPrices> extractPricesFromCaption(String rawText) {
+        if (rawText == null || rawText.isBlank()) {
+            return Optional.empty();
+        }
+        String withoutUrls = URL_EXTRACTOR.matcher(rawText).replaceAll(" ");
+
+        Matcher dePorMatcher = DE_POR_PRICE_PATTERN.matcher(withoutUrls);
+        if (dePorMatcher.find()) {
+            BigDecimal first = parseMatchedAmount(dePorMatcher.group(1), dePorMatcher.group(2));
+            BigDecimal second = parseMatchedAmount(dePorMatcher.group(3), dePorMatcher.group(4));
+            if (first != null && second != null && second.compareTo(BigDecimal.ZERO) > 0) {
+                BigDecimal original = first.compareTo(second) > 0 ? first : second;
+                return Optional.of(new ExtractedPrices(second, original));
+            }
+        }
+
+        Matcher brlMatcher = EXPLICIT_BRL_PRICE_PATTERN.matcher(withoutUrls);
+        BigDecimal firstBrl = null;
+        BigDecimal secondBrl = null;
+        while (brlMatcher.find()) {
+            BigDecimal candidate = parseMatchedAmount(brlMatcher.group(1), brlMatcher.group(2));
+            if (candidate != null && candidate.compareTo(BigDecimal.ZERO) > 0) {
+                if (firstBrl == null) {
+                    firstBrl = candidate;
+                } else {
+                    secondBrl = candidate;
+                    break;
+                }
+            }
+        }
+        if (firstBrl != null && secondBrl != null) {
+            BigDecimal current = secondBrl.compareTo(firstBrl) <= 0 ? secondBrl : firstBrl;
+            BigDecimal original = firstBrl.compareTo(current) > 0 ? firstBrl : current;
+            return Optional.of(new ExtractedPrices(current, original));
+        }
+        if (firstBrl != null) {
+            return Optional.of(new ExtractedPrices(firstBrl, firstBrl));
+        }
+        return Optional.empty();
+    }
+
+    public Optional<ExtractedPrices> extractPricesFromReply(String rawText) {
+        Optional<ExtractedPrices> structured = extractPricesFromCaption(rawText);
+        if (structured.isPresent()) {
+            return structured;
+        }
+        if (rawText == null || rawText.isBlank()) {
+            return Optional.empty();
+        }
+        Matcher bareMatcher = BARE_PRICE_PATTERN.matcher(rawText.trim());
+        if (bareMatcher.find()) {
+            BigDecimal amount = parseMatchedAmount(bareMatcher.group(1), bareMatcher.group(2));
+            if (amount != null && amount.compareTo(BigDecimal.ZERO) > 0) {
+                return Optional.of(new ExtractedPrices(amount, amount));
+            }
+        }
+        return Optional.empty();
+    }
+
+    public String extractTitleFromMessage(String rawText, String urlToStrip) {
+        if (rawText == null || rawText.isBlank()) {
+            return "";
+        }
+        String cleaned = rawText;
+        if (urlToStrip != null && !urlToStrip.isBlank()) {
+            cleaned = cleaned.replace(urlToStrip, " ");
+        }
+        cleaned = URL_EXTRACTOR.matcher(cleaned).replaceAll(" ");
+        cleaned = DE_POR_PRICE_PATTERN.matcher(cleaned).replaceAll(" ");
+        cleaned = EXPLICIT_BRL_PRICE_PATTERN.matcher(cleaned).replaceAll(" ");
+        cleaned = cleaned
+                .replaceAll("(?i)\\b(?:de|por|apenas|valor|pre[çc]o)\\s*:?\\s*$", " ")
+                .replaceAll("[\\r\\n]+", " ")
+                .replaceAll("\\s{2,}", " ")
+                .replaceAll("^[,;:\\-–/|\\s]+|[,;:\\-–/|\\s]+$", "")
+                .trim();
+        return cleaned;
+    }
+
+    private static BigDecimal parseMatchedAmount(String integerGroup, String decimalGroup) {
+        if (integerGroup == null || integerGroup.isBlank()) {
+            return null;
+        }
+        String intPart = integerGroup.replace(".", "");
+        String decPart = decimalGroup;
+        if (decPart == null || decPart.isBlank()) {
+            decPart = "00";
+        } else if (decPart.length() == 1) {
+            decPart = decPart + "0";
+        }
+        try {
+            return new BigDecimal(intPart + "." + decPart).setScale(2, RoundingMode.HALF_UP);
+        } catch (NumberFormatException ex) {
+            return null;
+        }
     }
 
     private String randomSuffix(int length) {

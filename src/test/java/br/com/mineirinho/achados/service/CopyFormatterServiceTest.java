@@ -76,4 +76,37 @@ class CopyFormatterServiceTest {
         assertThat(tgCopy).contains("33% OFF", "<s>R$ 120,00</s>", "<b>R$ 79,90</b>", "?src=tg");
         assertThat(wppCopy).contains("33% OFF", "~R$ 120,00~", "*R$ 79,90*", "?src=wpp");
     }
+
+    @Test
+    void shouldExtractPricesAndTitleFromTelegramCaptionAndReply() {
+        var dePor = formatter.extractPricesFromCaption(
+                "Fone Bluetooth JBL Tune 520BT De R$ 299,90 por R$ 189,90 https://meli.la/2n22xuZ"
+        ).orElseThrow();
+        assertThat(dePor.originalPrice()).isEqualByComparingTo("299.90");
+        assertThat(dePor.price()).isEqualByComparingTo("189.90");
+        assertThat(formatter.extractTitleFromMessage(
+                "Fone Bluetooth JBL Tune 520BT De R$ 299,90 por R$ 189,90 https://meli.la/2n22xuZ",
+                "https://meli.la/2n22xuZ"
+        )).isEqualTo("Fone Bluetooth JBL Tune 520BT");
+
+        var singleBrl = formatter.extractPricesFromCaption("Smartwatch Amazfit R$ 399,00 https://meli.la/abc").orElseThrow();
+        assertThat(singleBrl.price()).isEqualByComparingTo("399.00");
+        assertThat(singleBrl.originalPrice()).isEqualByComparingTo("399.00");
+
+        // Números no título (ex: 50x70, 15, 128GB) NÃO devem ser confundidos com preço
+        assertThat(formatter.extractPricesFromCaption("Moldura 50x70 iPhone 15 128GB https://meli.la/abc")).isEmpty();
+        assertThat(formatter.extractTitleFromMessage(
+                "Moldura 50x70 iPhone 15 128GB https://meli.la/abc",
+                "https://meli.la/abc"
+        )).isEqualTo("Moldura 50x70 iPhone 15 128GB");
+
+        // Reply apenas com valor numérico
+        var bareReply = formatter.extractPricesFromReply("49,90").orElseThrow();
+        assertThat(bareReply.price()).isEqualByComparingTo("49.90");
+        assertThat(bareReply.originalPrice()).isEqualByComparingTo("49.90");
+
+        var dePorReply = formatter.extractPricesFromReply("79,90 por 49,90").orElseThrow();
+        assertThat(dePorReply.originalPrice()).isEqualByComparingTo("79.90");
+        assertThat(dePorReply.price()).isEqualByComparingTo("49.90");
+    }
 }
