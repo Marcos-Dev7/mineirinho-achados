@@ -18,6 +18,7 @@ import br.com.mineirinho.achados.service.MonitoredTargetService;
 import br.com.mineirinho.achados.service.OfferCurationService;
 import br.com.mineirinho.achados.service.OfferRadarScheduler;
 import br.com.mineirinho.achados.service.PriceHistoryService;
+import br.com.mineirinho.achados.service.WahaWhatsAppService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -75,6 +76,9 @@ class OfferWorkflowIntegrationTest {
 
     @MockitoBean
     private MercadoLivreScraperService scraperService;
+
+    @MockitoBean
+    private WahaWhatsAppService wahaWhatsAppService;
 
     @Test
     void shouldLoadSeededMonitoredTargetsFromFlyway() {
@@ -233,6 +237,10 @@ class OfferWorkflowIntegrationTest {
                 org.mockito.ArgumentMatchers.contains("/ir/" + published.getSlug() + "?src=tg"),
                 org.mockito.ArgumentMatchers.eq("HTML")
         );
+        verify(wahaWhatsAppService).sendOffer(
+                org.mockito.ArgumentMatchers.argThat(o -> published.getId().equals(o.getId())),
+                org.mockito.ArgumentMatchers.contains("/ir/" + published.getSlug() + "?src=wpp")
+        );
         verify(telegramApiClient).sendAdminMessage(
                 org.mockito.ArgumentMatchers.contains("/ir/" + published.getSlug() + "?src=wpp"),
                 org.mockito.ArgumentMatchers.isNull()
@@ -257,6 +265,8 @@ class OfferWorkflowIntegrationTest {
         byte[] fakeJpg = new byte[]{1, 2, 3, 4, 5, 6};
 
         // Cenário A: bloqueio ML + foto + título + preço na legenda -> publica imediatamente
+        // (mesmo se o WAHA lançar erro de rede, Telegram e Vitrine não podem ser interrompidos)
+        when(wahaWhatsAppService.sendOffer(any(), anyString())).thenThrow(new RuntimeException("WAHA timeout"));
         when(scraperService.scrapeProductWithRelated("https://meli.la/blockedA", 3))
                 .thenThrow(new MercadoLivreBlockedException("Anti-bot block"));
         when(telegramApiClient.downloadPhoto("file_large_A"))

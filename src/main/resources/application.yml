@@ -77,6 +77,12 @@ app:
     public-channel-id: ${TELEGRAM_PUBLIC_CHANNEL_ID:}
     poll-timeout-seconds: ${TELEGRAM_POLL_TIMEOUT_SECONDS:25}
 
+  waha:
+    enabled: ${WAHA_ENABLED:false}
+    base-url: ${WAHA_BASE_URL:http://waha:3000}
+    api-key: ${WAHA_API_KEY:}
+    group-id: ${WAHA_GROUP_ID:}
+
 logging:
   level:
     root: INFO

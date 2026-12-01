@@ -14,7 +14,8 @@ public record AppProperties(
         @DefaultValue("mineirinho-achados-lgpd-salt") String analyticsHashSalt,
         @DefaultValue RadarProperties radar,
         @DefaultValue ScraperProperties scraper,
-        @DefaultValue TelegramProperties telegram
+        @DefaultValue TelegramProperties telegram,
+        @DefaultValue WahaProperties waha
 ) {
 
     public String normalizedBaseUrl() {
@@ -68,6 +69,27 @@ public record AppProperties(
                     && !botToken.contains("SEU_TOKEN")
                     && adminChatId != null
                     && !adminChatId.isBlank();
+        }
+    }
+
+    public record WahaProperties(
+            @DefaultValue("false") boolean enabled,
+            @DefaultValue("http://waha:3000") String baseUrl,
+            @DefaultValue("") String apiKey,
+            @DefaultValue("") String groupId
+    ) {
+        public boolean isConfigured() {
+            return enabled
+                    && baseUrl != null && !baseUrl.isBlank()
+                    && groupId != null && !groupId.isBlank();
+        }
+
+        public String normalizedBaseUrl() {
+            if (baseUrl == null || baseUrl.isBlank()) {
+                return "http://waha:3000";
+            }
+            String trimmed = baseUrl.trim();
+            return trimmed.endsWith("/") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
         }
     }
 }

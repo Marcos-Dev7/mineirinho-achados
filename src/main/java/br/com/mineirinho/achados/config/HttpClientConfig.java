@@ -65,4 +65,20 @@ public class HttpClientConfig {
                 .requestFactory(requestFactory)
                 .build();
     }
+
+    @Bean
+    @Qualifier("wahaRestClient")
+    public RestClient wahaRestClient(AppProperties properties) {
+        HttpClient httpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(10))
+                .build();
+
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(Duration.ofSeconds(20));
+
+        return RestClient.builder()
+                .baseUrl(properties.waha().normalizedBaseUrl())
+                .requestFactory(requestFactory)
+                .build();
+    }
 }

@@ -37,6 +37,7 @@ public class OfferCurationService {
     private final TelegramApiClient telegramApiClient;
     private final AnalyticsService analyticsService;
     private final MediaAssetService mediaAssetService;
+    private final WahaWhatsAppService wahaWhatsAppService;
     private final AppProperties properties;
     private final TransactionTemplate transactionTemplate;
 
@@ -47,6 +48,7 @@ public class OfferCurationService {
                                 TelegramApiClient telegramApiClient,
                                 AnalyticsService analyticsService,
                                 MediaAssetService mediaAssetService,
+                                WahaWhatsAppService wahaWhatsAppService,
                                 AppProperties properties,
                                 TransactionTemplate transactionTemplate) {
         this.offerRepository = offerRepository;
@@ -56,6 +58,7 @@ public class OfferCurationService {
         this.telegramApiClient = telegramApiClient;
         this.analyticsService = analyticsService;
         this.mediaAssetService = mediaAssetService;
+        this.wahaWhatsAppService = wahaWhatsAppService;
         this.properties = properties;
         this.transactionTemplate = transactionTemplate;
     }
@@ -461,6 +464,12 @@ public class OfferCurationService {
                     telegramCopy,
                     "HTML"
             );
+        }
+
+        try {
+            wahaWhatsAppService.sendOffer(published, whatsappCopy);
+        } catch (Exception ex) {
+            log.warn("Falha inesperada ao acionar WAHA para oferta id={}: {}", published.getId(), ex.getMessage());
         }
 
         log.info("Oferta publicada: id={}, mlItemId={}, slug='{}', channelMsgId={}",

@@ -41,7 +41,8 @@ class MercadoLivreScraperServiceTest {
                 "salt",
                 new AppProperties.RadarProperties(false, "0 */30 * * * *", false, new BigDecimal("10.0"), 7, 30, 10, 20, false, 3),
                 new AppProperties.ScraperProperties(10000, "Mozilla/5.0 Test", "https://api.mercadolibre.com", "", ""),
-                new AppProperties.TelegramProperties(false, "https://api.telegram.org", "", "", "", 25)
+                new AppProperties.TelegramProperties(false, "https://api.telegram.org", "", "", "", 25),
+                new AppProperties.WahaProperties(false, "http://waha:3000", "", "")
         );
         scraperService = new MercadoLivreScraperService(props, RestClient.builder().build(), new ObjectMapper());
     }
