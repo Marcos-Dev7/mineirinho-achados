@@ -24,7 +24,7 @@ public class CopyFormatterService {
 
     private static final Pattern URL_EXTRACTOR = Pattern.compile("(https?://[^\\s<>\"'\\)]+)", Pattern.CASE_INSENSITIVE);
     private static final Pattern OFFICIAL_AFFILIATE_PATTERN = Pattern.compile(
-            "^https?://(?:www\\.)?(?:mercadolivre\\.com/sec/[A-Za-z0-9_-]+(?:[/?#].*)?|meli\\.la/[A-Za-z0-9_-]+(?:[/?#].*)?)$",
+            "^https?://(?:www\\.)?(?:mercadolivre\\.com(?:\\.br)?/sec/[A-Za-z0-9_-]+(?:[/?#].*)?|meli\\.la/[A-Za-z0-9_-]+(?:[/?#].*)?)$",
             Pattern.CASE_INSENSITIVE
     );
     private static final Pattern ML_PRODUCT_URL_PATTERN = Pattern.compile(

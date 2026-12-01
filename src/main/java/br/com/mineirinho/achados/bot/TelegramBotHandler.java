@@ -78,20 +78,17 @@ public class TelegramBotHandler {
             return;
         }
 
-        // 3. Modo Garimpo Rápido: admin cola link direto do Mercado Livre
+        // 3. Fluxo de publicação direta (link de afiliado) ou garimpo rápido (link normal)
         Optional<String> urlOpt = copyFormatterService.extractFirstUrl(text);
         if (urlOpt.isPresent()) {
             String url = urlOpt.get();
-            if (copyFormatterService.isMercadoLivreProductUrl(url)) {
+            if (copyFormatterService.isValidAffiliateUrl(url)) {
+                handleDirectAffiliateUrl(url);
+            } else if (copyFormatterService.isMercadoLivreProductUrl(url)) {
                 handleManualProductUrl(url);
-            } else if (copyFormatterService.isValidAffiliateUrl(url)) {
-                telegramApiClient.sendAdminMessage(
-                        "⚠️ Para publicar um link de afiliado, faça <b>Reply (Responder)</b> diretamente na mensagem da oferta pendente.",
-                        "HTML"
-                );
             } else {
                 telegramApiClient.sendAdminMessage(
-                        "ℹ️ Link não reconhecido como anúncio do Mercado Livre. Envie uma URL de produto (mercadolivre.com.br ou meli.la) ou use /help.",
+                        "ℹ️ Link não reconhecido como anúncio do Mercado Livre. Envie um link oficial de afiliado (meli.la/... ou /sec/...), uma URL de produto (mercadolivre.com.br) ou use /help.",
                         "HTML"
                 );
             }
@@ -99,7 +96,7 @@ public class TelegramBotHandler {
         }
 
         telegramApiClient.sendAdminMessage(
-                "👋 Envie um link do Mercado Livre para garimpo rápido, responda (Reply) a uma oferta pendente com seu link /sec/ ou digite /help.",
+                "👋 Envie seu link <code>meli.la/...</code> ou <code>/sec/...</code> para publicação imediata em 1 passo, ou digite /help.",
                 "HTML"
         );
     }
@@ -120,6 +117,37 @@ public class TelegramBotHandler {
             return;
         }
 
+        sendPublishedConfirmation(result);
+    }
+
+    private void handleDirectAffiliateUrl(String affiliateUrl) {
+        telegramApiClient.sendAdminMessage("⚡ Extraindo anúncio e publicando oferta...", "HTML");
+        try {
+            OfferCurationService.DirectPublishResult directResult = curationService.ingestAndPublishAffiliateUrl(affiliateUrl);
+            sendPublishedConfirmation(directResult.approval());
+
+            List<Offer> related = directResult.relatedOffers();
+            if (related != null && !related.isEmpty()) {
+                telegramApiClient.sendAdminMessage(
+                        "🎯 <b>Bônus de Garimpo:</b> encontrei <b>" + related.size()
+                                + "</b> produto(s) relacionado(s) com desconto real na mesma página. Responda (Reply) com seu link <code>meli.la/...</code> ou <code>/sec/</code> caso queira publicar:",
+                        "HTML"
+                );
+                curationService.notifyPendingOffersForCuration(related);
+            }
+        } catch (MercadoLivreScraperException ex) {
+            log.warn("Falha na publicação direta para {}: {}", affiliateUrl, ex.getMessage());
+            telegramApiClient.sendAdminMessage(
+                    "❌ Não foi possível extrair os dados desse link: " + CopyFormatterService.escapeHtml(ex.getMessage()),
+                    "HTML"
+            );
+        } catch (Exception ex) {
+            log.error("Erro inesperado na publicação direta para {}: {}", affiliateUrl, ex.getMessage(), ex);
+            telegramApiClient.sendAdminMessage("❌ Erro inesperado ao publicar o link. Tente novamente.", "HTML");
+        }
+    }
+
+    private void sendPublishedConfirmation(OfferCurationService.ApprovalResult result) {
         String statusChannel = result.postedToChannel()
                 ? "✅ Publicada no canal público do Telegram!"
                 : "⚠️ Oferta publicada na Vitrine (canal público não configurado ou indisponível).";
@@ -177,11 +205,10 @@ public class TelegramBotHandler {
         String help = """
                 🤖 <b>Mineirinho Achados — Painel de Curadoria</b>
 
-                <b>📌 Como publicar ofertas:</b>
-                1️⃣ Aguarde um achado do Radar automático ou cole aqui qualquer link de anúncio do Mercado Livre (<i>Garimpo Rápido</i>).
-                2️⃣ Abra o link do anúncio no app do ML e gere seu link pela Barra de Afiliados.
-                3️⃣ Faça <b>Reply (Responder)</b> na mensagem do card colando seu link <code>/sec/</code> ou <code>meli.la</code>.
-                4️⃣ O bot publica automaticamente no Canal do Telegram, atualiza a Vitrine Web e devolve a copy pronta para o WhatsApp!
+                <b>📌 Publicação em 1 Passo (Modo Imediato):</b>
+                1️⃣ Gere seu link de afiliado no app do Mercado Livre (<code>meli.la/...</code> ou <code>/sec/...</code>).
+                2️⃣ Cole o link aqui diretamente no chat: o bot extrai o produto, publica no Canal e na Vitrine, devolve a copy do WhatsApp e ainda sugere até 3 relacionados com desconto!
+                3️⃣ Para publicar alguma sugestão bônus, responda (Reply) ao card dela com o respectivo link <code>meli.la/...</code> ou <code>/sec/...</code>.
 
                 <b>⚙️ Comandos disponíveis:</b>
                 • <code>/buscar &lt;termo&gt;</code> — Busca agora e envia até 3 melhores achados
@@ -195,6 +222,14 @@ public class TelegramBotHandler {
     }
 
     private void handleSearchNow(String term) {
+        if (!properties.scraper().hasOAuthCredentials()) {
+            telegramApiClient.sendAdminMessage(
+                    "ℹ️ A busca automática por termo está em espera porque <code>ML_CLIENT_ID</code> e <code>ML_CLIENT_SECRET</code> ainda não estão configurados.\n\n"
+                            + "⚡ <b>Modo imediato ativo:</b> Cole aqui diretamente um link <code>meli.la/...</code> ou <code>/sec/...</code> gerado no app do Mercado Livre para publicar na hora e receber até 3 sugestões relacionadas!",
+                    "HTML"
+            );
+            return;
+        }
         if (term.isBlank()) {
             telegramApiClient.sendAdminMessage("⚠️ Use: <code>/buscar fone bluetooth</code>", "HTML");
             return;

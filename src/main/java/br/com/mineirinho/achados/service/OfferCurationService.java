@@ -142,6 +142,49 @@ public class OfferCurationService {
     }
 
     /**
+     * Publicação Direta em 1 passo: admin cola uma URL oficial de afiliado (meli.la ou /sec/).
+     * Extrai o produto principal, publica imediatamente como PUBLISHED no canal e na vitrine,
+     * devolve a Copy WhatsApp e enfileira até 3 relacionados com desconto como PENDING_CURATION.
+     */
+    public DirectPublishResult ingestAndPublishAffiliateUrl(String affiliateUrl) {
+        if (!copyFormatterService.isValidAffiliateUrl(affiliateUrl)) {
+            throw new IllegalArgumentException("URL oficial de afiliado inválida.");
+        }
+
+        MercadoLivreScraperService.SocialPageResult socialResult = scraperService.scrapeProductWithRelated(affiliateUrl, 3);
+        ScrapedProduct mainProduct = socialResult.mainProduct();
+
+        DirectTxResult txResult = transactionTemplate.execute(status -> {
+            priceHistoryService.recordPrice(mainProduct.mlItemId(), mainProduct.price(), mainProduct.originalPrice());
+
+            Offer mainOffer = buildOfferEntity(mainProduct);
+            markAsPublished(mainOffer, affiliateUrl);
+            Offer published = offerRepository.save(mainOffer);
+
+            List<Offer> relatedOffers = new ArrayList<>();
+            for (ScrapedProduct related : socialResult.relatedDiscountedProducts()) {
+                if (!priceHistoryService.isInCooldown(related.mlItemId())) {
+                    priceHistoryService.recordPrice(related.mlItemId(), related.price(), related.originalPrice());
+                    relatedOffers.add(createPendingOffer(related));
+                }
+            }
+            return new DirectTxResult(published, relatedOffers);
+        });
+
+        ApprovalResult approval = publishOfferAndBuildResult(txResult.publishedOffer());
+        return new DirectPublishResult(approval, txResult.relatedPendingOffers());
+    }
+
+    public void notifyPendingOffersForCuration(List<Offer> pendingOffers) {
+        if (pendingOffers == null || pendingOffers.isEmpty()) {
+            return;
+        }
+        for (Offer offer : pendingOffers) {
+            notifyAdminForCuration(offer, false);
+        }
+    }
+
+    /**
      * Aprova e publica uma oferta pendente quando o admin responde (Reply) com seu link oficial de afiliado.
      */
     public ApprovalResult approveAndPublishByReply(Long replyToMessageId, String affiliateUrl) {
@@ -174,14 +217,7 @@ public class OfferCurationService {
                 return ApprovalTxResult.error("Esta oferta está marcada como ignorada.");
             }
 
-            String titleClean = copyFormatterService.cleanTitle(offer.getTitleRaw());
-            String slug = copyFormatterService.generateUniqueSlug(titleClean);
-
-            offer.setTitleClean(titleClean);
-            offer.setSlug(slug);
-            offer.setAffiliateUrl(affiliateUrl.trim());
-            offer.setStatus(OfferStatus.PUBLISHED);
-            offer.setPublishedAt(OffsetDateTime.now(ZoneOffset.UTC));
+            markAsPublished(offer, affiliateUrl);
             return ApprovalTxResult.ok(offerRepository.save(offer));
         });
 
@@ -189,7 +225,10 @@ public class OfferCurationService {
             return ApprovalResult.failure(txResult != null ? txResult.errorMessage() : "Erro ao publicar oferta.");
         }
 
-        Offer published = txResult.offer();
+        return publishOfferAndBuildResult(txResult.offer());
+    }
+
+    private ApprovalResult publishOfferAndBuildResult(Offer published) {
         String slug = published.getSlug();
         analyticsService.evictRedirectCache(slug);
 
@@ -212,6 +251,20 @@ public class OfferCurationService {
         return ApprovalResult.success(published, whatsappCopy, telegramRedirectUrl, channelMessageId.isPresent());
     }
 
+    private void markAsPublished(Offer offer, String affiliateUrl) {
+        String titleClean = copyFormatterService.cleanTitle(offer.getTitleRaw());
+        String slug = copyFormatterService.generateUniqueSlug(titleClean);
+
+        offer.setTitleClean(titleClean);
+        offer.setSlug(slug);
+        offer.setAffiliateUrl(affiliateUrl.trim());
+        offer.setStatus(OfferStatus.PUBLISHED);
+        offer.setPublishedAt(OffsetDateTime.now(ZoneOffset.UTC));
+    }
+
+    private record DirectTxResult(Offer publishedOffer, List<Offer> relatedPendingOffers) {
+    }
+
     private record ApprovalTxResult(Offer offer, String errorMessage) {
         static ApprovalTxResult ok(Offer offer) {
             return new ApprovalTxResult(offer, null);
@@ -223,6 +276,12 @@ public class OfferCurationService {
     }
 
     private Offer createPendingOffer(ScrapedProduct product) {
+        Offer offer = buildOfferEntity(product);
+        offer.setStatus(OfferStatus.PENDING_CURATION);
+        return offerRepository.save(offer);
+    }
+
+    private Offer buildOfferEntity(ScrapedProduct product) {
         Offer offer = new Offer();
         offer.setMlItemId(product.mlItemId());
         offer.setTitleRaw(product.titleRaw());
@@ -233,8 +292,7 @@ public class OfferCurationService {
         offer.setFull(product.full());
         offer.setImageUrl(product.imageUrl());
         offer.setPermalink(product.permalink());
-        offer.setStatus(OfferStatus.PENDING_CURATION);
-        return offerRepository.save(offer);
+        return offer;
     }
 
     private void notifyAdminForCuration(Offer offer, boolean manualPick) {
@@ -266,5 +324,8 @@ public class OfferCurationService {
         public static ApprovalResult failure(String errorMessage) {
             return new ApprovalResult(false, errorMessage, null, null, null, false);
         }
+    }
+
+    public record DirectPublishResult(ApprovalResult approval, List<Offer> relatedOffers) {
     }
 }

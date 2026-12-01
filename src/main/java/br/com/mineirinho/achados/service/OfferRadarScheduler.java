@@ -51,6 +51,10 @@ public class OfferRadarScheduler {
     }
 
     public void executeRadarCycle() {
+        if (!properties.scraper().hasOAuthCredentials()) {
+            log.info("[RADAR] Credenciais OAuth (ML_CLIENT_ID / ML_CLIENT_SECRET) não configuradas — Radar automático em espera. Envie links meli.la/... ou /sec/... diretamente no bot.");
+            return;
+        }
         Instant startedAt = Instant.now();
         List<MonitoredTarget> activeTargets = targetService.listActiveTargets();
         log.info("=== [RADAR] Iniciando ciclo de monitoramento ({} alvos ativos, onlyFull={}) ===",

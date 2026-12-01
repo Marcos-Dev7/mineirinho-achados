@@ -41,6 +41,7 @@ class CopyFormatterServiceTest {
     @Test
     void shouldValidateAffiliateAndProductUrlsProperly() {
         assertThat(formatter.isValidAffiliateUrl("https://mercadolivre.com/sec/1Ab2Cd3")).isTrue();
+        assertThat(formatter.isValidAffiliateUrl("https://mercadolivre.com.br/sec/1Ab2Cd3")).isTrue();
         assertThat(formatter.isValidAffiliateUrl("https://www.mercadolivre.com/sec/xyz987")).isTrue();
         assertThat(formatter.isValidAffiliateUrl("https://meli.la/2XyZ99")).isTrue();
         assertThat(formatter.isValidAffiliateUrl("https://produto.mercadolivre.com.br/MLB-1234567")).isFalse();
@@ -50,6 +51,7 @@ class CopyFormatterServiceTest {
         assertThat(formatter.isMercadoLivreProductUrl("https://www.mercadolivre.com.br/item/p/MLB123456")).isTrue();
         assertThat(formatter.isMercadoLivreProductUrl("https://meli.la/2XyZ99")).isTrue();
         assertThat(formatter.isMercadoLivreProductUrl("https://mercadolivre.com/sec/1Ab2Cd3")).isFalse();
+        assertThat(formatter.isMercadoLivreProductUrl("https://mercadolivre.com.br/sec/1Ab2Cd3")).isFalse();
     }
 
     @Test

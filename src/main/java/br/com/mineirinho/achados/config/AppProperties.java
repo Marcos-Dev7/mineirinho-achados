@@ -28,8 +28,8 @@ public record AppProperties(
     public record RadarProperties(
             @DefaultValue("true") boolean enabled,
             @DefaultValue("0 */30 * * * *") String cron,
-            @DefaultValue("true") boolean onlyFullOffers,
-            @DefaultValue("20.0") BigDecimal defaultMinDiscount,
+            @DefaultValue("false") boolean onlyFullOffers,
+            @DefaultValue("10.0") BigDecimal defaultMinDiscount,
             @DefaultValue("7") int offerCooldownDays,
             @DefaultValue("30") int priceHistoryDays,
             @DefaultValue("2500") long minDelayMs,
@@ -43,8 +43,14 @@ public record AppProperties(
             @DefaultValue("10000") int timeoutMs,
             @DefaultValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
             String userAgent,
-            @DefaultValue("https://api.mercadolibre.com") String mlApiBaseUrl
+            @DefaultValue("https://api.mercadolibre.com") String mlApiBaseUrl,
+            @DefaultValue("") String mlClientId,
+            @DefaultValue("") String mlClientSecret
     ) {
+        public boolean hasOAuthCredentials() {
+            return mlClientId != null && !mlClientId.isBlank()
+                    && mlClientSecret != null && !mlClientSecret.isBlank();
+        }
     }
 
     public record TelegramProperties(

@@ -53,8 +53,8 @@ app:
   radar:
     enabled: ${RADAR_ENABLED:true}
     cron: ${RADAR_CRON:0 */30 * * * *}
-    only-full-offers: ${ONLY_FULL_OFFERS:true}
-    default-min-discount: ${DEFAULT_MIN_DISCOUNT:20.0}
+    only-full-offers: ${ONLY_FULL_OFFERS:false}
+    default-min-discount: ${MIN_DISCOUNT_PERCENT:${DEFAULT_MIN_DISCOUNT:10.0}}
     offer-cooldown-days: ${OFFER_COOLDOWN_DAYS:7}
     price-history-days: ${PRICE_HISTORY_DAYS:30}
     min-delay-ms: ${RADAR_MIN_DELAY_MS:2500}
@@ -66,6 +66,8 @@ app:
     timeout-ms: ${SCRAPER_TIMEOUT_MS:10000}
     user-agent: ${SCRAPER_USER_AGENT:Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36}
     ml-api-base-url: https://api.mercadolibre.com
+    ml-client-id: ${ML_CLIENT_ID:}
+    ml-client-secret: ${ML_CLIENT_SECRET:}
 
   telegram:
     enabled: ${TELEGRAM_ENABLED:true}

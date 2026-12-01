@@ -11,8 +11,10 @@ import br.com.mineirinho.achados.dto.TelegramDtos.TelegramMessage;
 import br.com.mineirinho.achados.dto.TelegramDtos.TelegramUpdate;
 import br.com.mineirinho.achados.repository.ClickEventRepository;
 import br.com.mineirinho.achados.repository.OfferRepository;
+import br.com.mineirinho.achados.scraper.MercadoLivreScraperService;
 import br.com.mineirinho.achados.service.MonitoredTargetService;
 import br.com.mineirinho.achados.service.OfferCurationService;
+import br.com.mineirinho.achados.service.OfferRadarScheduler;
 import br.com.mineirinho.achados.service.PriceHistoryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,10 +63,16 @@ class OfferWorkflowIntegrationTest {
     private TelegramBotHandler telegramBotHandler;
 
     @Autowired
+    private OfferRadarScheduler radarScheduler;
+
+    @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
     private TelegramApiClient telegramApiClient;
+
+    @MockitoBean
+    private MercadoLivreScraperService scraperService;
 
     @Test
     void shouldLoadSeededMonitoredTargetsFromFlyway() {
@@ -165,5 +173,80 @@ class OfferWorkflowIntegrationTest {
 
         verify(telegramApiClient, never()).sendAdminMessage(anyString(), any());
         verify(telegramApiClient, never()).sendMessage(anyString(), anyString(), any(), any(Boolean.class));
+    }
+
+    @Test
+    void shouldPublishAffiliateLinkInOneStepAndQueueBonusRelatedOffersAndHandleSearchWithoutOAuth() {
+        ScrapedProduct main = new ScrapedProduct(
+                "MLB7881306420",
+                "Moldura 50x70 com Acetato Clic Store",
+                new BigDecimal("62.99"),
+                new BigDecimal("68.80"),
+                new BigDecimal("8.44"),
+                "https://http2.mlstatic.com/D_NQ_NP_711911-MLA-O.jpg",
+                "https://www.mercadolivre.com.br/moldura-50x70/p/MLB80919816",
+                false
+        );
+        ScrapedProduct bonus1 = new ScrapedProduct(
+                "MLB3301481522",
+                "Quadro Moldura 50x70 Caixa Alta Com Vidro",
+                new BigDecimal("95.99"),
+                new BigDecimal("162.50"),
+                new BigDecimal("40.93"),
+                "https://http2.mlstatic.com/D_NQ_NP_330148-MLA-O.jpg",
+                "https://produto.mercadolivre.com.br/MLB-3301481522",
+                false
+        );
+
+        when(scraperService.scrapeProductWithRelated("https://meli.la/2n22xuZ", 3))
+                .thenReturn(new MercadoLivreScraperService.SocialPageResult(main, List.of(bonus1)));
+        when(telegramApiClient.sendPublicChannelPhoto(anyString(), anyString(), anyString()))
+                .thenReturn(Optional.of(991001L));
+        when(telegramApiClient.sendAdminPhoto(anyString(), anyString(), anyString()))
+                .thenReturn(Optional.of(992001L));
+
+        TelegramUpdate affiliatePaste = new TelegramUpdate(
+                2001L,
+                new TelegramMessage(20L, new TelegramChat(999999L, "private", null, "admin"), null, "https://meli.la/2n22xuZ", null, null)
+        );
+        telegramBotHandler.handleUpdate(affiliatePaste);
+
+        Offer published = offerRepository.findAll().stream()
+                .filter(o -> "MLB7881306420".equals(o.getMlItemId()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(published.getStatus()).isEqualTo(OfferStatus.PUBLISHED);
+        assertThat(published.getAffiliateUrl()).isEqualTo("https://meli.la/2n22xuZ");
+        assertThat(published.getSlug()).isNotBlank();
+
+        Offer bonusPending = offerRepository.findAll().stream()
+                .filter(o -> "MLB3301481522".equals(o.getMlItemId()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(bonusPending.getStatus()).isEqualTo(OfferStatus.PENDING_CURATION);
+        assertThat(bonusPending.getTelegramAdminMessageId()).isEqualTo(992001L);
+
+        verify(telegramApiClient).sendPublicChannelPhoto(
+                org.mockito.ArgumentMatchers.eq("https://http2.mlstatic.com/D_NQ_NP_711911-MLA-O.jpg"),
+                org.mockito.ArgumentMatchers.contains("/ir/" + published.getSlug() + "?src=tg"),
+                org.mockito.ArgumentMatchers.eq("HTML")
+        );
+        verify(telegramApiClient).sendAdminMessage(
+                org.mockito.ArgumentMatchers.contains("/ir/" + published.getSlug() + "?src=wpp"),
+                org.mockito.ArgumentMatchers.isNull()
+        );
+
+        // Sem OAuth configurado, /buscar e Radar orientam o uso de meli.la/... sem falhar
+        TelegramUpdate searchCmd = new TelegramUpdate(
+                2002L,
+                new TelegramMessage(21L, new TelegramChat(999999L, "private", null, "admin"), null, "/buscar fone bluetooth", null, null)
+        );
+        telegramBotHandler.handleUpdate(searchCmd);
+        radarScheduler.executeRadarCycle();
+
+        verify(telegramApiClient).sendAdminMessage(
+                org.mockito.ArgumentMatchers.contains("ML_CLIENT_ID"),
+                org.mockito.ArgumentMatchers.eq("HTML")
+        );
     }
 }
